@@ -1,19 +1,36 @@
 name: Build APK
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Распаковать исходники
+        run: |
+          ZIP=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Архив .zip не найден в корне репозитория. Файлы здесь:"
+            ls -la
+            exit 1
+          fi
+          echo "Распаковываю: $ZIP"
+          unzip -q "$ZIP"
+          ls -la MyPlayer
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-      - run: unzip -o MyPlayer-source.zip
-      - run: gradle -p MyPlayer assembleDebug
+
+      - name: Собрать APK
+        run: gradle -p MyPlayer assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: MyPlayer-apk
